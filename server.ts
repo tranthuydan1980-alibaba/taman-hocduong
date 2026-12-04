@@ -99,18 +99,11 @@ const anonymousLetters: AnonymousLetter[] = [
 
 // Helper to get GoogleGenAI client if API key is present
 function getGeminiClient() {
-  const apiKey = process.env.GEMINI_API_KEY;
+  const apiKey = process.env.GEMINI_API_KEY || process.env.VITE_GEMINI_API_KEY;
   if (!apiKey) {
     return null;
   }
-  return new GoogleGenAI({
-    apiKey,
-    httpOptions: {
-      headers: {
-        'User-Agent': 'aistudio-build',
-      },
-    },
-  });
+  return new GoogleGenAI({ apiKey });
 }
 
 function isQuotaExhaustedError(err: any): boolean {
@@ -119,8 +112,8 @@ function isQuotaExhaustedError(err: any): boolean {
   return status === 429 || msg.includes('RESOURCE_EXHAUSTED') || msg.includes('Quota exceeded');
 }
 
-// Smart Gemini caller: uses primary model (gemini-4-hydrogen), retries transient 5xx/network errors once,
-// and switches cleanly to gemini-3.1-flash-lite if free-tier daily quota (429) on the primary model is exhausted.
+// Smart Gemini caller: uses primary model (gemini-2.5-flash), retries transient 5xx/network errors once,
+// and switches cleanly to gemini-2.5-flash-lite if free-tier daily quota (429) on the primary model is exhausted.
 async function generateGeminiContent(
   ai: GoogleGenAI,
   params: {
@@ -131,7 +124,7 @@ async function generateGeminiContent(
     responseSchema?: any;
   }
 ) {
-  const modelsToTry = ['gemini-4-hydrogen', 'gemini-3.1-flash-lite'];
+  const modelsToTry = ['gemini-2.5-flash', 'gemini-2.5-flash-lite'];
   let lastError: unknown;
 
   for (const model of modelsToTry) {
@@ -171,7 +164,7 @@ async function generateGeminiContent(
           continue;
         }
         // If thinkingConfig wasn't supported on fallback model, retry once without thinkingConfig
-        if (model !== 'gemini-4-hydrogen' && config.thinkingConfig && status === 400) {
+        if (model !== 'gemini-2.5-flash' && config.thinkingConfig && status === 400) {
           delete config.thinkingConfig;
           continue;
         }
