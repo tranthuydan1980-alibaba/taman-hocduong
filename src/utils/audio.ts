@@ -1,142 +1,156 @@
-// Web Audio API ambient noise & gentle cheerful relaxation music generator
+// Web Audio API gentle low-volume site BGM, breathing music & game SFX generator
 
 class AmbientSoundEngine {
   private ctx: AudioContext | null = null;
-  private currentMode: 'none' | 'rain' | 'waves' | 'bell' = 'none';
-  private noiseNode: AudioNode | null = null;
-  private gainNode: GainNode | null = null;
-  private intervalId: number | null = null;
 
-  // Separate scheduler state for breathing exercise gentle cheerful music
+  // Site-wide gentle low-volume background music state
+  private siteBgmIntervalId: number | null = null;
+  private siteBgmMasterGain: GainNode | null = null;
+  private siteBgmStep = 0;
+  private siteBgmPlaying = false;
+
+  // Breathing exercise gentle cheerful music state
   private musicIntervalId: number | null = null;
   private musicMasterGain: GainNode | null = null;
   private musicStep = 0;
 
-  private initContext() {
-    if (!this.ctx) {
-      const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
-      this.ctx = new AudioCtx();
-    }
-    if (this.ctx.state === 'suspended') {
-      this.ctx.resume();
+  private initContext(): boolean {
+    try {
+      if (!this.ctx) {
+        const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
+        if (!AudioCtx) return false;
+        this.ctx = new AudioCtx();
+      }
+      if (this.ctx.state === 'suspended') {
+        void this.ctx.resume();
+      }
+      return true;
+    } catch {
+      return false;
     }
   }
 
-  public getMode(): string {
-    return this.currentMode;
+  /**
+   * Gentle, low-volume soothing ambient lullaby for the whole website.
+   * Stops automatically when entering the Breathing Exercise section.
+   */
+  public startSiteBgm(): boolean {
+    if (!this.initContext() || !this.ctx) return false;
+    if (this.siteBgmPlaying && this.siteBgmMasterGain) {
+      if (this.ctx.state === 'suspended') {
+        void this.ctx.resume();
+      }
+      return this.ctx.state === 'running';
+    }
+
+    this.stopSiteBgm();
+
+    const masterGain = this.ctx.createGain();
+    // Intentionally soft & low volume so it never overwhelms reading or chatting
+    masterGain.gain.setValueAtTime(0.0001, this.ctx.currentTime);
+    masterGain.gain.linearRampToValueAtTime(0.22, this.ctx.currentTime + 1.4);
+
+    const lowpass = this.ctx.createBiquadFilter();
+    lowpass.type = 'lowpass';
+    lowpass.frequency.setValueAtTime(1450, this.ctx.currentTime);
+
+    lowpass.connect(masterGain);
+    masterGain.connect(this.ctx.destination);
+    this.siteBgmMasterGain = masterGain;
+    this.siteBgmPlaying = true;
+    this.siteBgmStep = 0;
+
+    // Warm, unhurried Fmaj7 -> Em7 -> Dm7 -> Cmaj7 acoustic felt-piano motif
+    const melodyNotes = [
+      349.23, 440.0, 523.25, 659.25, // F4 A4 C5 E5
+      329.63, 392.0, 493.88, 587.33, // E4 G4 B4 D5
+      293.66, 349.23, 440.0, 523.25, // D4 F4 A4 C5
+      261.63, 329.63, 392.0, 493.88  // C4 E4 G4 B4
+    ];
+
+    const padRoots = [174.61, 164.81, 146.83, 130.81]; // F3 E3 D3 C3
+
+    const tick = () => {
+      if (!this.ctx || !this.siteBgmMasterGain || !this.siteBgmPlaying) return;
+      if (this.ctx.state === 'suspended') return;
+
+      const now = this.ctx.currentTime;
+      const idx = this.siteBgmStep % melodyNotes.length;
+      const freq = melodyNotes[idx];
+
+      // Soft felt-piano / music-box note at very gentle gain
+      const osc = this.ctx.createOscillator();
+      const noteGain = this.ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, now);
+
+      noteGain.gain.setValueAtTime(0.0001, now);
+      noteGain.gain.linearRampToValueAtTime(0.032, now + 0.08);
+      noteGain.gain.exponentialRampToValueAtTime(0.0005, now + 2.1);
+
+      osc.connect(noteGain);
+      noteGain.connect(lowpass);
+      osc.start(now);
+      osc.stop(now + 2.2);
+
+      // Subtle warm bass pad every 4 notes
+      if (idx % 4 === 0) {
+        const rootFreq = padRoots[Math.floor(idx / 4) % padRoots.length];
+        const pad = this.ctx.createOscillator();
+        const padGain = this.ctx.createGain();
+        pad.type = 'sine';
+        pad.frequency.setValueAtTime(rootFreq, now);
+
+        padGain.gain.setValueAtTime(0.0001, now);
+        padGain.gain.linearRampToValueAtTime(0.022, now + 0.7);
+        padGain.gain.exponentialRampToValueAtTime(0.0005, now + 3.8);
+
+        pad.connect(padGain);
+        padGain.connect(lowpass);
+        pad.start(now);
+        pad.stop(now + 3.9);
+      }
+
+      this.siteBgmStep += 1;
+    };
+
+    tick();
+    this.siteBgmIntervalId = window.setInterval(tick, 950);
+    return this.ctx.state === 'running';
   }
 
-  public stop() {
-    if (this.intervalId) {
-      window.clearInterval(this.intervalId);
-      this.intervalId = null;
+  public stopSiteBgm() {
+    this.siteBgmPlaying = false;
+    if (this.siteBgmIntervalId) {
+      window.clearInterval(this.siteBgmIntervalId);
+      this.siteBgmIntervalId = null;
     }
-    if (this.noiseNode) {
+    if (this.siteBgmMasterGain && this.ctx) {
       try {
-        (this.noiseNode as any).stop?.();
-        this.noiseNode.disconnect();
+        const now = this.ctx.currentTime;
+        this.siteBgmMasterGain.gain.cancelScheduledValues(now);
+        this.siteBgmMasterGain.gain.setTargetAtTime(0.0001, now, 0.12);
+        const oldGain = this.siteBgmMasterGain;
+        window.setTimeout(() => {
+          try {
+            oldGain.disconnect();
+          } catch {
+            // ignore
+          }
+        }, 350);
       } catch {
         // ignore
       }
-      this.noiseNode = null;
+      this.siteBgmMasterGain = null;
     }
-    if (this.gainNode) {
-      this.gainNode.disconnect();
-      this.gainNode = null;
-    }
-    this.currentMode = 'none';
   }
 
-  public playRain() {
-    this.stop();
-    this.initContext();
-    if (!this.ctx) return;
-
-    this.currentMode = 'rain';
-
-    // Pink noise buffer for soothing rain
-    const bufferSize = this.ctx.sampleRate * 2;
-    const noiseBuffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
-    const output = noiseBuffer.getChannelData(0);
-
-    let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
-    for (let i = 0; i < bufferSize; i++) {
-      const white = Math.random() * 2 - 1;
-      b0 = 0.99886 * b0 + white * 0.0555179;
-      b1 = 0.99332 * b1 + white * 0.0750759;
-      b2 = 0.96900 * b2 + white * 0.1538520;
-      b3 = 0.86650 * b3 + white * 0.3104856;
-      b4 = 0.55000 * b4 + white * 0.5329522;
-      b5 = -0.7616 * b5 - white * 0.0168980;
-      output[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.04;
-      b6 = white * 0.115926;
-    }
-
-    const whiteNoise = this.ctx.createBufferSource();
-    whiteNoise.buffer = noiseBuffer;
-    whiteNoise.loop = true;
-
-    const filter = this.ctx.createBiquadFilter();
-    filter.type = 'lowpass';
-    filter.frequency.setValueAtTime(1000, this.ctx.currentTime);
-
-    this.gainNode = this.ctx.createGain();
-    this.gainNode.gain.setValueAtTime(0.08, this.ctx.currentTime);
-
-    whiteNoise.connect(filter);
-    filter.connect(this.gainNode);
-    this.gainNode.connect(this.ctx.destination);
-
-    whiteNoise.start();
-    this.noiseNode = whiteNoise;
-  }
-
-  public playWaves() {
-    this.stop();
-    this.initContext();
-    if (!this.ctx) return;
-
-    this.currentMode = 'waves';
-
-    const bufferSize = this.ctx.sampleRate * 3;
-    const noiseBuffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
-    const output = noiseBuffer.getChannelData(0);
-
-    for (let i = 0; i < bufferSize; i++) {
-      output[i] = (Math.random() * 2 - 1) * 0.05;
-    }
-
-    const whiteNoise = this.ctx.createBufferSource();
-    whiteNoise.buffer = noiseBuffer;
-    whiteNoise.loop = true;
-
-    const filter = this.ctx.createBiquadFilter();
-    filter.type = 'bandpass';
-    filter.frequency.setValueAtTime(400, this.ctx.currentTime);
-    filter.Q.setValueAtTime(1, this.ctx.currentTime);
-
-    this.gainNode = this.ctx.createGain();
-    this.gainNode.gain.setValueAtTime(0.04, this.ctx.currentTime);
-
-    let wavePhase = 0;
-    this.intervalId = window.setInterval(() => {
-      if (!this.ctx || !this.gainNode) return;
-      wavePhase += 0.05;
-      const waveGain = (Math.sin(wavePhase) * 0.5 + 0.5) * 0.12 + 0.01;
-      this.gainNode.gain.setTargetAtTime(waveGain, this.ctx.currentTime, 0.2);
-    }, 100);
-
-    whiteNoise.connect(filter);
-    filter.connect(this.gainNode);
-    this.gainNode.connect(this.ctx.destination);
-
-    whiteNoise.start();
-    this.noiseNode = whiteNoise;
+  public isSiteBgmRunning(): boolean {
+    return this.siteBgmPlaying && Boolean(this.ctx && this.ctx.state === 'running');
   }
 
   public playCalmBell() {
-    this.initContext();
-    if (!this.ctx) return;
+    if (!this.initContext() || !this.ctx) return;
 
     const osc = this.ctx.createOscillator();
     const gain = this.ctx.createGain();
@@ -144,14 +158,143 @@ class AmbientSoundEngine {
     osc.type = 'sine';
     osc.frequency.setValueAtTime(432, this.ctx.currentTime);
 
-    gain.gain.setValueAtTime(0.12, this.ctx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.0001, this.ctx.currentTime + 2.8);
+    gain.gain.setValueAtTime(0.09, this.ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.0001, this.ctx.currentTime + 2.2);
 
     osc.connect(gain);
     gain.connect(this.ctx.destination);
 
     osc.start();
-    osc.stop(this.ctx.currentTime + 2.9);
+    osc.stop(this.ctx.currentTime + 2.3);
+  }
+
+  /**
+   * Soft pentatonic bubble pop / tap note for relaxation games
+   */
+  public playBubblePopSound(step = 0) {
+    if (!this.initContext() || !this.ctx) return;
+
+    const scale = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5];
+    const freq = scale[Math.abs(step) % scale.length];
+    const now = this.ctx.currentTime;
+
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(freq * 0.9, now);
+    osc.frequency.exponentialRampToValueAtTime(freq, now + 0.05);
+
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(0.08, now + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.0005, now + 0.45);
+
+    osc.connect(gain);
+    gain.connect(this.ctx.destination);
+
+    osc.start(now);
+    osc.stop(now + 0.48);
+  }
+
+  /**
+   * Gentle positive duo-chime when matching a mindful card pair
+   */
+  public playCardMatchSound() {
+    if (!this.initContext() || !this.ctx) return;
+    const now = this.ctx.currentTime;
+    [659.25, 880.0].forEach((freq, idx) => {
+      if (!this.ctx) return;
+      const start = now + idx * 0.09;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, start);
+
+      gain.gain.setValueAtTime(0.0001, start);
+      gain.gain.linearRampToValueAtTime(0.08, start + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0005, start + 0.65);
+
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start(start);
+      osc.stop(start + 0.7);
+    });
+  }
+
+  /**
+   * Soft airy jump pluck for the obstacle runner relaxation game
+   */
+  public playJumpSound() {
+    if (!this.initContext() || !this.ctx) return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(340, now);
+    osc.frequency.exponentialRampToValueAtTime(590, now + 0.12);
+
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(0.075, now + 0.015);
+    gain.gain.exponentialRampToValueAtTime(0.0005, now + 0.16);
+
+    osc.connect(gain);
+    gain.connect(this.ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.18);
+  }
+
+  /**
+   * Bright soft sparkle chime when collecting positive stars or completing a quote word
+   */
+  public playCollectStarSound(step = 0) {
+    if (!this.initContext() || !this.ctx) return;
+    const now = this.ctx.currentTime;
+    const baseNotes = [659.25, 783.99, 880.0, 1046.5];
+    const f1 = baseNotes[Math.abs(step) % baseNotes.length];
+    const f2 = f1 * 1.25;
+
+    [f1, f2].forEach((freq, idx) => {
+      if (!this.ctx) return;
+      const start = now + idx * 0.055;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, start);
+
+      gain.gain.setValueAtTime(0.0001, start);
+      gain.gain.linearRampToValueAtTime(0.07, start + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0005, start + 0.35);
+
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start(start);
+      osc.stop(start + 0.38);
+    });
+  }
+
+  /**
+   * Soft, non-jarring muted wood tap when bumping an obstacle
+   */
+  public playObstacleBumpSound() {
+    if (!this.initContext() || !this.ctx) return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(210, now);
+    osc.frequency.exponentialRampToValueAtTime(115, now + 0.14);
+
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(0.08, now + 0.01);
+    gain.gain.exponentialRampToValueAtTime(0.0005, now + 0.18);
+
+    osc.connect(gain);
+    gain.connect(this.ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.2);
   }
 
   /**
@@ -159,12 +302,11 @@ class AmbientSoundEngine {
    */
   public startBreathingMusic() {
     this.stopBreathingMusic();
-    this.initContext();
-    if (!this.ctx) return;
+    if (!this.initContext() || !this.ctx) return;
 
     const masterGain = this.ctx.createGain();
     masterGain.gain.setValueAtTime(0.001, this.ctx.currentTime);
-    masterGain.gain.linearRampToValueAtTime(0.85, this.ctx.currentTime + 0.8);
+    masterGain.gain.linearRampToValueAtTime(0.75, this.ctx.currentTime + 0.8);
 
     const lowpass = this.ctx.createBiquadFilter();
     lowpass.type = 'lowpass';
@@ -174,23 +316,14 @@ class AmbientSoundEngine {
     masterGain.connect(this.ctx.destination);
     this.musicMasterGain = masterGain;
 
-    // Bright, uplifting, gentle C-major / F-major pentatonic melody (Hz)
-    // Progression: Cmaj7 -> Fmaj7 -> Am7 -> G6
     const melodyPattern = [
-      523.25, 659.25, 783.99, 987.77, 783.99, 659.25, // C5 E5 G5 B5 G5 E5
-      698.46, 880.00, 1046.50, 880.00, 698.46, 659.25, // F5 A5 C6 A5 F5 E5
-      440.00, 523.25, 659.25, 783.99, 659.25, 523.25, // A4 C5 E5 G5 E5 C5
-      392.00, 493.88, 587.33, 783.99, 659.25, 587.33  // G4 B4 D5 G5 E5 D5
+      523.25, 659.25, 783.99, 987.77, 783.99, 659.25,
+      698.46, 880.0, 1046.5, 880.0, 698.46, 659.25,
+      440.0, 523.25, 659.25, 783.99, 659.25, 523.25,
+      392.0, 493.88, 587.33, 783.99, 659.25, 587.33
     ];
 
-    // Warm root pad bass notes aligned every 6 steps
-    const bassPattern = [
-      261.63, // C4
-      174.61, // F3
-      220.00, // A3
-      196.00  // G3
-    ];
-
+    const bassPattern = [261.63, 174.61, 220.0, 196.0];
     this.musicStep = 0;
 
     const playNote = () => {
@@ -199,7 +332,6 @@ class AmbientSoundEngine {
       const idx = this.musicStep % melodyPattern.length;
       const freq = melodyPattern[idx];
 
-      // Soft warm kalimba/celesta tone
       const osc = this.ctx.createOscillator();
       const harmonic = this.ctx.createOscillator();
       const noteGain = this.ctx.createGain();
@@ -215,7 +347,7 @@ class AmbientSoundEngine {
       harmonicGain.gain.exponentialRampToValueAtTime(0.001, now + 0.6);
 
       noteGain.gain.setValueAtTime(0.0001, now);
-      noteGain.gain.linearRampToValueAtTime(0.065, now + 0.035);
+      noteGain.gain.linearRampToValueAtTime(0.06, now + 0.035);
       noteGain.gain.exponentialRampToValueAtTime(0.0008, now + 1.5);
 
       osc.connect(noteGain);
@@ -228,7 +360,6 @@ class AmbientSoundEngine {
       osc.stop(now + 1.55);
       harmonic.stop(now + 1.55);
 
-      // Gentle warm bass chord swell at the start of each bar (every 6 notes)
       if (idx % 6 === 0) {
         const bassFreq = bassPattern[Math.floor(idx / 6) % bassPattern.length];
         const padOsc = this.ctx.createOscillator();
@@ -238,7 +369,7 @@ class AmbientSoundEngine {
         padOsc.frequency.setValueAtTime(bassFreq, now);
 
         padGain.gain.setValueAtTime(0.0001, now);
-        padGain.gain.linearRampToValueAtTime(0.045, now + 0.5);
+        padGain.gain.linearRampToValueAtTime(0.04, now + 0.5);
         padGain.gain.exponentialRampToValueAtTime(0.0008, now + 3.2);
 
         padOsc.connect(padGain);
@@ -251,7 +382,6 @@ class AmbientSoundEngine {
       this.musicStep += 1;
     };
 
-    // Play first note immediately then every 580ms (gentle, cheerful ~103 BPM eighth-feel)
     playNote();
     this.musicIntervalId = window.setInterval(playNote, 580);
   }
@@ -267,7 +397,7 @@ class AmbientSoundEngine {
         this.musicMasterGain.gain.cancelScheduledValues(now);
         this.musicMasterGain.gain.setTargetAtTime(0.0001, now, 0.15);
         const oldGain = this.musicMasterGain;
-        setTimeout(() => {
+        window.setTimeout(() => {
           try {
             oldGain.disconnect();
           } catch {
@@ -285,14 +415,13 @@ class AmbientSoundEngine {
    * Soft harmonic cue for breathing phase transitions
    */
   public playSoftPhaseCue(phase: 'inhale' | 'hold' | 'exhale' | 'pause') {
-    this.initContext();
-    if (!this.ctx) return;
+    if (!this.initContext() || !this.ctx) return;
 
     const freqMap = {
-      inhale: 523.25, // C5
-      hold: 659.25,   // E5
-      exhale: 587.33, // D5
-      pause: 440.00   // A4
+      inhale: 523.25,
+      hold: 659.25,
+      exhale: 587.33,
+      pause: 440.0
     };
 
     const now = this.ctx.currentTime;
@@ -303,7 +432,7 @@ class AmbientSoundEngine {
     osc.frequency.setValueAtTime(freqMap[phase], now);
 
     gain.gain.setValueAtTime(0.001, now);
-    gain.gain.linearRampToValueAtTime(0.07, now + 0.04);
+    gain.gain.linearRampToValueAtTime(0.065, now + 0.04);
     gain.gain.exponentialRampToValueAtTime(0.0005, now + 1.1);
 
     osc.connect(gain);
@@ -314,14 +443,12 @@ class AmbientSoundEngine {
   }
 
   /**
-   * Bright, cheerful celebration chime when completing 1 full breathing cycle
+   * Bright, cheerful celebration chime when completing 1 full breathing cycle or game round
    */
   public playCelebrationChime() {
-    this.initContext();
-    if (!this.ctx) return;
+    if (!this.initContext() || !this.ctx) return;
 
-    // Uplifting major celebratory arpeggio: C5 -> E5 -> G5 -> C6 -> E6
-    const notes = [523.25, 659.25, 783.99, 1046.50, 1318.51];
+    const notes = [523.25, 659.25, 783.99, 1046.5, 1318.51];
     const now = this.ctx.currentTime;
 
     notes.forEach((freq, idx) => {
@@ -344,7 +471,7 @@ class AmbientSoundEngine {
       sparkleGain.gain.exponentialRampToValueAtTime(0.0005, startTime + duration * 0.6);
 
       gain.gain.setValueAtTime(0.0001, startTime);
-      gain.gain.linearRampToValueAtTime(idx === notes.length - 1 ? 0.14 : 0.10, startTime + 0.025);
+      gain.gain.linearRampToValueAtTime(idx === notes.length - 1 ? 0.12 : 0.09, startTime + 0.025);
       gain.gain.exponentialRampToValueAtTime(0.0005, startTime + duration);
 
       osc.connect(gain);

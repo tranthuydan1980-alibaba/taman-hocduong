@@ -23,11 +23,12 @@ import { CUTE_STUDENT_NAMES } from '../data/counselingData';
 import { soundEngine } from '../utils/audio';
 
 interface AnonymousMailboxProps {
+  mode?: 'mailbox' | 'community';
   onOpenDirectChat?: () => void;
 }
 
-export const AnonymousMailbox: React.FC<AnonymousMailboxProps> = () => {
-  const [activeTab, setActiveTab] = useState<'send' | 'lookup' | 'community'>('send');
+export const AnonymousMailbox: React.FC<AnonymousMailboxProps> = ({ mode = 'mailbox' }) => {
+  const [activeTab, setActiveTab] = useState<'send' | 'lookup'>('send');
 
   // Send form states
   const [penName, setPenName] = useState('Chiếc Lá Nhỏ');
@@ -60,12 +61,12 @@ export const AnonymousMailbox: React.FC<AnonymousMailboxProps> = () => {
   const [communityLetters, setCommunityLetters] = useState<AnonymousLetter[]>([]);
   const [isLoadingCommunity, setIsLoadingCommunity] = useState(false);
 
-  // Fetch community letters on mount or tab change
+  // Fetch community letters when viewing the dedicated community section
   useEffect(() => {
-    if (activeTab === 'community') {
+    if (mode === 'community') {
       fetchCommunityLetters();
     }
-  }, [activeTab]);
+  }, [mode]);
 
   const fetchCommunityLetters = async () => {
     setIsLoadingCommunity(true);
@@ -197,89 +198,78 @@ export const AnonymousMailbox: React.FC<AnonymousMailboxProps> = () => {
   return (
     <section id="mailbox-section" className="py-12 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
       
-      {/* Header Banner */}
-      <div className="text-center max-w-3xl mx-auto mb-10">
-        <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-blue-100/80 border border-blue-200 text-blue-800 text-xs font-bold mb-3">
-          <Mail className="w-3.5 h-3.5" />
-          <span>Hòm Thư Mật Danh Tuổi Học Trò</span>
-        </div>
-        <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-800">
-          Gửi Thư Bí Mật Đến Chuyên Gia Tâm Lý
-        </h2>
-        <p className="mt-2 text-sm text-slate-600 leading-relaxed">
-          Nơi bạn có thể trút hết tâm can vào một bức thư dài mà không ai biết bạn là ai. Chuyên viên tâm lý trường học sẽ trực tiếp đọc và gửi thư hồi âm chu đáo riêng cho bạn.
-        </p>
+      {/* MAILBOX MODE HEADER & TABS (Only Send & Lookup — Community is exclusively on Top Nav) */}
+      {mode === 'mailbox' ? (
+        <>
+          <div className="text-center max-w-3xl mx-auto mb-10">
+            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-blue-100/80 border border-blue-200 text-blue-800 text-xs font-bold mb-3">
+              <Mail className="w-3.5 h-3.5" />
+              <span>Hòm Thư Mật Danh Tuổi Học Trò</span>
+            </div>
+            <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-800">
+              Gửi Thư Bí Mật Đến Chuyên Gia Tâm Lý
+            </h2>
+            <p className="mt-2 text-sm text-slate-600 leading-relaxed">
+              Nơi bạn có thể trút hết tâm can vào một bức thư dài mà không ai biết bạn là ai. Chuyên viên tâm lý trường học sẽ trực tiếp đọc và gửi thư hồi âm chu đáo riêng cho bạn.
+            </p>
 
-        {/* Realistic Student Community Banner with gradual fade */}
-        <div className="mt-6 relative rounded-3xl overflow-hidden border border-sky-100 shadow-sm max-w-2xl mx-auto h-48 sm:h-56 group bg-sky-50 flex items-end p-5 sm:p-6">
-          {/* Sharp, clear realistic photo */}
-          <img
-            src="/real_2.jpg"
-            alt="Các bạn học sinh cùng ngồi trò chuyện và đồng cảm dưới bóng cây trường học"
-            referrerPolicy="no-referrer"
-            className="absolute inset-0 w-full h-full object-cover object-[50%_35%] group-hover:scale-[1.02] transition-transform duration-700"
-          />
-          {/* Smooth multi-stop gradual fade from bottom */}
-          <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/70 via-slate-900/25 to-transparent pointer-events-none" />
+            {/* Realistic Student Community Banner with gradual fade */}
+            <div className="mt-6 relative rounded-3xl overflow-hidden border border-sky-100 shadow-sm max-w-2xl mx-auto h-48 sm:h-56 group bg-sky-50 flex items-end p-5 sm:p-6">
+              <img
+                src="/src/assets/images/real_student_friends_1792402161964.jpg"
+                alt="Các bạn học sinh cùng ngồi trò chuyện và đồng cảm dưới bóng cây trường học"
+                referrerPolicy="no-referrer"
+                className="absolute inset-0 w-full h-full object-cover object-[50%_35%] group-hover:scale-[1.02] transition-transform duration-700"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/70 via-slate-900/25 to-transparent pointer-events-none" />
 
-          {/* Text seamlessly emerging from the gradual fade */}
-          <div className="relative z-10 w-full flex items-center gap-3.5 text-left text-white">
-            <span className="text-xl p-2.5 rounded-2xl bg-white/20 backdrop-blur-xs text-white border border-white/25 shrink-0 shadow-2xs">
-              💌
-            </span>
-            <div>
-              <h4 className="text-xs sm:text-sm font-bold text-white drop-shadow-xs">
-                Mỗi bức thư là một niềm tin được trao gửi
-              </h4>
-              <p className="text-[11px] sm:text-xs text-sky-100/90 mt-0.5 leading-relaxed drop-shadow-2xs">
-                Chuyên viên tư vấn tâm lý học đường trực tiếp phản hồi và bảo vệ thông tin cá nhân của bạn tuyệt đối.
-              </p>
+              <div className="relative z-10 w-full flex items-center gap-3.5 text-left text-white">
+                <span className="text-xl p-2.5 rounded-2xl bg-white/20 backdrop-blur-xs text-white border border-white/25 shrink-0 shadow-2xs">
+                  💌
+                </span>
+                <div>
+                  <h4 className="text-xs sm:text-sm font-bold text-white drop-shadow-xs">
+                    Mỗi bức thư là một niềm tin được trao gửi
+                  </h4>
+                  <p className="text-[11px] sm:text-xs text-sky-100/90 mt-0.5 leading-relaxed drop-shadow-2xs">
+                    Chuyên viên tư vấn tâm lý học đường trực tiếp phản hồi và bảo vệ thông tin cá nhân của bạn tuyệt đối.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {/* Only 2 tabs inside Anonymous Mailbox */}
+            <div className="mt-6 flex flex-wrap items-center justify-center gap-2">
+              <button
+                type="button"
+                onClick={() => setActiveTab('send')}
+                className={`px-4 py-2 rounded-2xl text-xs sm:text-sm font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
+                  activeTab === 'send'
+                    ? 'bg-sky-500 text-white shadow-md shadow-sky-200 scale-105'
+                    : 'bg-white text-slate-600 border border-sky-100 hover:bg-sky-50'
+                }`}
+              >
+                <Send className="w-4 h-4" />
+                <span>Viết Thư Mật Danh</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setActiveTab('lookup')}
+                className={`px-4 py-2 rounded-2xl text-xs sm:text-sm font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
+                  activeTab === 'lookup'
+                    ? 'bg-sky-500 text-white shadow-md shadow-sky-200 scale-105'
+                    : 'bg-white text-slate-600 border border-sky-100 hover:bg-sky-50'
+                }`}
+              >
+                <Search className="w-4 h-4" />
+                <span>Tra Cứu Hồi Âm ({mySavedCodes.length})</span>
+              </button>
             </div>
           </div>
-        </div>
 
-        {/* Tab switchers */}
-        <div className="mt-6 flex flex-wrap items-center justify-center gap-2">
-          <button
-            onClick={() => setActiveTab('send')}
-            className={`px-4 py-2 rounded-2xl text-xs sm:text-sm font-bold transition-all flex items-center gap-1.5 ${
-              activeTab === 'send'
-                ? 'bg-sky-500 text-white shadow-md shadow-sky-200 scale-105'
-                : 'bg-white text-slate-600 border border-sky-100 hover:bg-sky-50'
-            }`}
-          >
-            <Send className="w-4 h-4" />
-            <span>Viết Thư Mật Danh</span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab('lookup')}
-            className={`px-4 py-2 rounded-2xl text-xs sm:text-sm font-bold transition-all flex items-center gap-1.5 ${
-              activeTab === 'lookup'
-                ? 'bg-sky-500 text-white shadow-md shadow-sky-200 scale-105'
-                : 'bg-white text-slate-600 border border-sky-100 hover:bg-sky-50'
-            }`}
-          >
-            <Search className="w-4 h-4" />
-            <span>Tra Cứu Hồi Âm ({mySavedCodes.length})</span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab('community')}
-            className={`px-4 py-2 rounded-2xl text-xs sm:text-sm font-bold transition-all flex items-center gap-1.5 ${
-              activeTab === 'community'
-                ? 'bg-sky-500 text-white shadow-md shadow-sky-200 scale-105'
-                : 'bg-white text-slate-600 border border-sky-100 hover:bg-sky-50'
-            }`}
-          >
-            <Heart className="w-4 h-4 text-rose-500" />
-            <span>Góc Sẻ Chia Ẩn Danh</span>
-          </button>
-        </div>
-      </div>
-
-      {/* TAB 1: SEND ANONYMOUS LETTER */}
-      {activeTab === 'send' && (
+          {/* TAB 1: SEND ANONYMOUS LETTER */}
+          {activeTab === 'send' && (
         <div className="max-w-3xl mx-auto">
           {sentCode ? (
             <div className="bg-white rounded-3xl p-8 border border-sky-200 shadow-md text-center space-y-5 animate-fadeIn">
@@ -441,7 +431,7 @@ export const AnonymousMailbox: React.FC<AnonymousMailboxProps> = () => {
                     className="mt-0.5 w-4 h-4 rounded text-sky-600 focus:ring-sky-400 border-sky-300 cursor-pointer"
                   />
                   <label htmlFor="isPublic" className="cursor-pointer">
-                    <span className="font-bold text-sky-800">Cho phép chia sẻ ẩn danh vào "Góc Sẻ Chia":</span>{' '}
+                    <span className="font-bold text-sky-800">Cho phép chia sẻ ẩn danh vào "Góc Chia Sẻ Ẩn Danh":</span>{' '}
                     Bức thư và lời hồi đáp của chuyên viên sẽ được đăng ẩn danh để tiếp thêm động lực cho các bạn học sinh có cùng hoàn cảnh.
                   </label>
                 </div>
@@ -617,13 +607,20 @@ export const AnonymousMailbox: React.FC<AnonymousMailboxProps> = () => {
 
         </div>
       )}
-
-      {/* TAB 3: COMMUNITY SHARED LETTERS */}
-      {activeTab === 'community' && (
-        <div className="space-y-6">
-          <div className="text-center max-w-xl mx-auto mb-6">
-            <p className="text-xs sm:text-sm text-slate-600">
-              Những bức thư ẩn danh đã nhận được hồi đáp từ chuyên gia. Đọc để biết rằng <strong className="text-sky-700">bạn không hề đơn độc</strong> trên hành trình trưởng thành 💙
+        </>
+      ) : (
+        /* DEDICATED TOP-NAV VIEW: COMMUNITY SHARED LETTERS */
+        <div className="space-y-8">
+          <div className="text-center max-w-2xl mx-auto">
+            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold mb-3">
+              <Heart className="w-3.5 h-3.5 text-rose-500" />
+              <span>Góc Chia Sẻ Ẩn Danh</span>
+            </div>
+            <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-800">
+              Những Câu Chuyện Được Lắng Nghe & Sẻ Chia
+            </h2>
+            <p className="mt-2 text-xs sm:text-sm text-slate-600 leading-relaxed">
+              Những bức thư ẩn danh đã nhận được hồi đáp từ chuyên gia. Đọc và gửi lời động viên để thấy rằng <strong className="text-sky-700">bạn không hề đơn độc</strong> trên hành trình trưởng thành 💙
             </p>
           </div>
 

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Heart, ShieldCheck, PhoneCall, Sparkles, GraduationCap, Home, Users, Mail } from 'lucide-react';
+import { Heart, ShieldCheck, PhoneCall, Sparkles, GraduationCap, Home, Users, Mail, Star } from 'lucide-react';
 import { CategoryType } from '../types';
 
 interface FooterProps {
@@ -74,10 +74,23 @@ export const Footer: React.FC<FooterProps> = ({
               <li>
                 <button
                   onClick={onOpenMailbox}
-                  className="hover:text-indigo-600 flex items-center gap-1.5 transition-colors"
+                  className="hover:text-indigo-600 flex items-center gap-1.5 transition-colors cursor-pointer"
                 >
                   <Mail className="w-3.5 h-3.5 text-indigo-500" />
                   <span>Hòm thư mật danh chuyên gia</span>
+                </button>
+              </li>
+              <li>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const elem = document.getElementById('feedback-section');
+                    if (elem) elem.scrollIntoView({ behavior: 'smooth' });
+                  }}
+                  className="hover:text-amber-600 flex items-center gap-1.5 transition-colors cursor-pointer"
+                >
+                  <Star className="w-3.5 h-3.5 text-amber-500" />
+                  <span>Đánh giá & Góp ý trang web</span>
                 </button>
               </li>
             </ul>

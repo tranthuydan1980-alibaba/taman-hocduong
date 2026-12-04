@@ -458,10 +458,10 @@ export const CounselingSection: React.FC<CounselingSectionProps> = ({
                   <img
                     src={
                       selectedCategory === 'school'
-                        ? '/real_3.jpg'
+                        ? '/src/assets/images/real_student_study_1792402161478.jpg'
                         : selectedCategory === 'family'
-                        ? '/real_1.jpg'
-                        : '/real_2.jpg'
+                        ? '/src/assets/images/real_family_talk_1792402161957.jpg'
+                        : '/src/assets/images/real_student_friends_1792402161964.jpg'
                     }
                     alt="Hình ảnh thực tế học sinh và không gian thấu cảm"
                     referrerPolicy="no-referrer"
