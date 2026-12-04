@@ -1,0 +1,70 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn()
+        && request.auth.token.email == 'tranthuydan1980@gmail.com'
+        && request.auth.token.email_verified == true;
+    }
+
+    function isValidFeedback(data) {
+      return data.keys().hasAll(['rating', 'comment', 'category', 'status', 'createdAt'])
+        && data.keys().hasOnly(['rating', 'comment', 'category', 'nickname', 'status', 'createdAt'])
+        && data.rating is int
+        && data.rating >= 1
+        && data.rating <= 5
+        && data.comment is string
+        && data.comment.size() >= 1
+        && data.comment.size() <= 1000
+        && data.category is string
+        && data.category in ['overall', 'counseling', 'games', 'breathing', 'ui']
+        && (!('nickname' in data) || (data.nickname is string && data.nickname.size() <= 60))
+        && data.status is string
+        && data.status in ['new', 'reviewed']
+        && data.createdAt is timestamp;
+    }
+
+    // Website feedback & star ratings:
+    // Any visitor can create a strictly validated feedback entry;
+    // ONLY the verified administrator can read, list, mark reviewed, or delete feedback.
+    match /site_feedback/{feedbackId} {
+      allow get: if isValidId(feedbackId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(feedbackId)
+        && isValidFeedback(incoming())
+        && incoming().status == 'new'
+        && incoming().createdAt == request.time;
+      allow update: if isValidId(feedbackId)
+        && isAdmin()
+        && isValidFeedback(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().rating == existing().rating
+        && incoming().comment == existing().comment
+        && incoming().category == existing().category
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status']);
+      allow delete: if isValidId(feedbackId) && isAdmin();
+    }
+  }
+}

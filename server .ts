@@ -99,7 +99,7 @@ const anonymousLetters: AnonymousLetter[] = [
 
 // Helper to get GoogleGenAI client if API key is present
 function getGeminiClient() {
-  const apiKey = process.env.GEMINI_API_KEY || process.env.API_KEY || process.env.VITE_GEMINI_API_KEY;
+  const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) {
     return null;
   }
@@ -131,16 +131,17 @@ async function generateGeminiContent(
     responseSchema?: any;
   }
 ) {
-    const modelsToTry = ['gemini-3.5-flash-lite', 'gemini-2.5-flash-lite', 'gemini-3.8-flash'];
-let lastError: unknown;
+  const modelsToTry = ['gemini-4-hydrogen', 'gemini-3.1-flash-lite'];
+  let lastError: unknown;
+
   for (const model of modelsToTry) {
     const config: Record<string, any> = {};
     if (params.systemInstruction) config.systemInstruction = params.systemInstruction;
     if (params.responseMimeType) config.responseMimeType = params.responseMimeType;
     if (params.responseSchema) config.responseSchema = params.responseSchema;
-    //if (params.thinkingLevel) {
-      //config.thinkingConfig = { thinkingLevel: params.thinkingLevel };
-    //}
+    if (params.thinkingLevel) {
+      config.thinkingConfig = { thinkingLevel: params.thinkingLevel };
+    }
 
     for (let attempt = 0; attempt <= 1; attempt++) {
       try {
@@ -170,7 +171,7 @@ let lastError: unknown;
           continue;
         }
         // If thinkingConfig wasn't supported on fallback model, retry once without thinkingConfig
-        if (model !== 'gemini-2.5-flash' && config.thinkingConfig && status === 400) {
+        if (model !== 'gemini-4-hydrogen' && config.thinkingConfig && status === 400) {
           delete config.thinkingConfig;
           continue;
         }

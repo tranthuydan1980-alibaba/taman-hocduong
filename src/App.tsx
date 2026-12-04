@@ -5,18 +5,86 @@ import { CounselingSection } from './components/CounselingSection';
 import { AnonymousMailbox } from './components/AnonymousMailbox';
 import { BreathingExercise } from './components/BreathingExercise';
 import { StressQuiz } from './components/StressQuiz';
+import { RelaxationGames } from './components/RelaxationGames';
 import { ChatbotWidget } from './components/ChatbotWidget';
 import { EmergencyModal } from './components/EmergencyModal';
 import { SavedAdviceModal } from './components/SavedAdviceModal';
 import { Footer } from './components/Footer';
+import { FeedbackBox } from './components/FeedbackBox';
+import { PageDecorations } from './components/PageDecorations';
 import { CategoryType, SavedAdviceItem } from './types';
+import { soundEngine } from './utils/audio';
 
 export default function App() {
-  const [activeTab, setActiveTab] = useState<string>('counseling');
+  const [activeTab, setActiveTabState] = useState<string>('home');
   const [selectedCategory, setSelectedCategory] = useState<CategoryType>('school');
   const [emergencyOpen, setEmergencyOpen] = useState(false);
   const [savedModalOpen, setSavedModalOpen] = useState(false);
   const [chatOpen, setChatOpen] = useState(false);
+  const [siteMusicEnabled, setSiteMusicEnabled] = useState(true);
+
+  // Stop site-wide gentle BGM immediately when entering "Thở Thư Giãn"
+  // and scroll cleanly to the top so the selected section appears immediately
+  const setActiveTab = (tab: string) => {
+    if (tab === 'breathing') {
+      soundEngine.stopSiteBgm();
+    }
+    setActiveTabState(tab);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  // Manage gentle low-volume site BGM across tabs & unlock cleanly on first interaction
+  useEffect(() => {
+    if (!siteMusicEnabled || activeTab === 'breathing') {
+      soundEngine.stopSiteBgm();
+      return;
+    }
+
+    const started = soundEngine.startSiteBgm();
+    if (started) return;
+
+    const handleFirstInteraction = () => {
+      if (siteMusicEnabled && activeTab !== 'breathing') {
+        soundEngine.startSiteBgm();
+      }
+      window.removeEventListener('pointerdown', handleFirstInteraction);
+      window.removeEventListener('keydown', handleFirstInteraction);
+    };
+
+    window.addEventListener('pointerdown', handleFirstInteraction, { passive: true });
+    window.addEventListener('keydown', handleFirstInteraction, { passive: true });
+
+    return () => {
+      window.removeEventListener('pointerdown', handleFirstInteraction);
+      window.removeEventListener('keydown', handleFirstInteraction);
+    };
+  }, [siteMusicEnabled, activeTab]);
+
+  // Ensure BGM cleans up on unmount
+  useEffect(() => {
+    return () => {
+      soundEngine.stopSiteBgm();
+    };
+  }, []);
+
+  const handleToggleSiteMusic = () => {
+    if (activeTab === 'breathing') {
+      // Keep site BGM silenced while inside "Thở Thư Giãn"
+      soundEngine.stopSiteBgm();
+      setSiteMusicEnabled(false);
+      return;
+    }
+
+    setSiteMusicEnabled((prev) => {
+      const next = !prev;
+      if (next) {
+        soundEngine.startSiteBgm();
+      } else {
+        soundEngine.stopSiteBgm();
+      }
+      return next;
+    });
+  };
 
   // Saved Advice in LocalStorage
   const [savedAdviceList, setSavedAdviceList] = useState<SavedAdviceItem[]>(() => {
@@ -39,10 +107,6 @@ export default function App() {
   const handleSelectCategory = (cat: CategoryType) => {
     setSelectedCategory(cat);
     setActiveTab('counseling');
-    const elem = document.getElementById('counseling-section');
-    if (elem) {
-      elem.scrollIntoView({ behavior: 'smooth' });
-    }
   };
 
   const handleSaveAdvice = (item: Omit<SavedAdviceItem, 'id' | 'date'>) => {
@@ -51,11 +115,11 @@ export default function App() {
       id: `saved-${Date.now()}`,
       date: new Date().toLocaleDateString('vi-VN')
     };
-    setSavedAdviceList((prev) => [newItem, ...prev.filter(i => i.title !== item.title)]);
+    setSavedAdviceList((prev) => [newItem, ...prev.filter((i) => i.title !== item.title)]);
   };
 
   const handleRemoveSaved = (id: string) => {
-    setSavedAdviceList((prev) => prev.filter(i => i.id !== id));
+    setSavedAdviceList((prev) => prev.filter((i) => i.id !== id));
   };
 
   const handleClearAllSaved = () => {
@@ -65,12 +129,14 @@ export default function App() {
   };
 
   const isAdviceSaved = (title: string) => {
-    return savedAdviceList.some(i => i.title === title);
+    return savedAdviceList.some((i) => i.title === title);
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-sky-50/30 text-slate-800">
-      
+    <div className="min-h-screen flex flex-col bg-sky-50/25 text-slate-800 relative">
+      {/* Ambient decorative motifs around the page */}
+      <PageDecorations />
+
       {/* Top Navigation */}
       <Header
         activeTab={activeTab}
@@ -78,21 +144,34 @@ export default function App() {
         onOpenEmergency={() => setEmergencyOpen(true)}
         onOpenSavedModal={() => setSavedModalOpen(true)}
         savedAdviceCount={savedAdviceList.length}
+        siteMusicEnabled={siteMusicEnabled}
+        onToggleSiteMusic={handleToggleSiteMusic}
       />
 
-      <main className="flex-1">
-        {/* Hero is shown at top of the page */}
-        <Hero
-          onSelectCategory={handleSelectCategory}
-          onOpenMailbox={() => {
-            setActiveTab('mailbox');
-            const elem = document.getElementById('mailbox-section');
-            if (elem) elem.scrollIntoView({ behavior: 'smooth' });
-          }}
-          onOpenChat={() => setChatOpen(true)}
-        />
+      <main className="flex-1 relative z-10">
+        {/* Main Landing View (shown initially and when clicking the brand logo) */}
+        {activeTab === 'home' && (
+          <>
+            <Hero
+              onSelectCategory={handleSelectCategory}
+              onOpenMailbox={() => setActiveTab('mailbox')}
+              onOpenChat={() => setChatOpen(true)}
+            />
+            <div className="space-y-12">
+              <CounselingSection
+                selectedCategory={selectedCategory}
+                onSelectCategory={setSelectedCategory}
+                onSaveAdvice={handleSaveAdvice}
+                isSaved={isAdviceSaved}
+              />
+              <RelaxationGames />
+              <BreathingExercise />
+              <AnonymousMailbox mode="mailbox" />
+            </div>
+          </>
+        )}
 
-        {/* Dynamic Main Workspace depending on Tab or Full Flow */}
+        {/* Dedicated Single-Section Views when clicking top navigation items */}
         {activeTab === 'counseling' && (
           <CounselingSection
             selectedCategory={selectedCategory}
@@ -102,17 +181,13 @@ export default function App() {
           />
         )}
 
-        {activeTab === 'mailbox' && (
-          <AnonymousMailbox />
-        )}
+        {activeTab === 'mailbox' && <AnonymousMailbox mode="mailbox" />}
 
-        {activeTab === 'community' && (
-          <AnonymousMailbox />
-        )}
+        {activeTab === 'community' && <AnonymousMailbox mode="community" />}
 
-        {activeTab === 'breathing' && (
-          <BreathingExercise />
-        )}
+        {activeTab === 'games' && <RelaxationGames />}
+
+        {activeTab === 'breathing' && <BreathingExercise />}
 
         {activeTab === 'quiz' && (
           <StressQuiz
@@ -121,22 +196,11 @@ export default function App() {
           />
         )}
 
-        {/* If user clicks Home, show counseling section followed by mailbox */}
-        {activeTab === 'home' && (
-          <div className="space-y-12">
-            <CounselingSection
-              selectedCategory={selectedCategory}
-              onSelectCategory={setSelectedCategory}
-              onSaveAdvice={handleSaveAdvice}
-              isSaved={isAdviceSaved}
-            />
-            <BreathingExercise />
-            <AnonymousMailbox />
-          </div>
-        )}
+        {/* Website Rating & Feedback Box (Admin-only review access) */}
+        <FeedbackBox />
       </main>
 
-      {/* Floating 24/7 Chatbot */}
+      {/* Floating Decorative Owl & Label */}
       <ChatbotWidget
         isOpen={chatOpen}
         onOpenChange={setChatOpen}
@@ -163,7 +227,6 @@ export default function App() {
         onOpenMailbox={() => setActiveTab('mailbox')}
         onOpenEmergency={() => setEmergencyOpen(true)}
       />
-
     </div>
   );
 }

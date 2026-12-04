@@ -1,0 +1,48 @@
+{
+  "entities": {
+    "SiteFeedback": {
+      "title": "SiteFeedback",
+      "description": "Đánh giá sao và góp ý của người dùng dành cho trang web Tâm An Học Đường",
+      "type": "object",
+      "properties": {
+        "rating": {
+          "type": "integer",
+          "description": "Số sao đánh giá từ 1 đến 5"
+        },
+        "comment": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000,
+          "description": "Nội dung góp ý của người dùng"
+        },
+        "category": {
+          "type": "string",
+          "enum": ["overall", "counseling", "games", "breathing", "ui"],
+          "description": "Mục góp ý trên trang web"
+        },
+        "nickname": {
+          "type": "string",
+          "maxLength": 60,
+          "description": "Tên gọi hoặc bút danh tùy chọn của người góp ý"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["new", "reviewed"],
+          "description": "Trạng thái tiếp nhận của quản trị viên"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Thời điểm gửi góp ý theo giờ máy chủ"
+        }
+      },
+      "required": ["rating", "comment", "category", "status", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/site_feedback/{feedbackId}": {
+      "schema": { "$ref": "#/entities/SiteFeedback" },
+      "description": "Bộ sưu tập đánh giá trang web: người dùng có thể gửi mới, chỉ quản trị viên đã xác thực mới có quyền đọc, cập nhật trạng thái và xóa."
+    }
+  }
+}

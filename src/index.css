@@ -23,31 +23,107 @@
   background: #7dd3fc;
 }
 
-/* Gentle pulsating animations */
+/* Gentle animations */
 @keyframes softPulse {
   0%, 100% {
     transform: scale(1);
-    opacity: 0.9;
+    opacity: 0.85;
   }
   50% {
-    transform: scale(1.05);
+    transform: scale(1.04);
     opacity: 1;
   }
 }
 
 @keyframes floatSlow {
   0%, 100% {
-    transform: translateY(0px);
+    transform: translateY(0px) rotate(0deg);
   }
   50% {
-    transform: translateY(-6px);
+    transform: translateY(-8px) rotate(2deg);
+  }
+}
+
+@keyframes driftGentle {
+  0%, 100% {
+    transform: translate3d(0px, 0px, 0) rotate(0deg);
+  }
+  33% {
+    transform: translate3d(8px, -10px, 0) rotate(3deg);
+  }
+  66% {
+    transform: translate3d(-6px, -4px, 0) rotate(-2deg);
+  }
+}
+
+@keyframes twinkleSoft {
+  0%, 100% {
+    opacity: 0.25;
+    transform: scale(0.92);
+  }
+  50% {
+    opacity: 0.75;
+    transform: scale(1.08);
+  }
+}
+
+@keyframes fadeInSoft {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes bubbleRise {
+  0% {
+    transform: translateY(0px) scale(0.96);
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+    transform: translateY(-10px) scale(1);
+  }
+  88% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-28px) scale(0.98);
+    opacity: 0.85;
   }
 }
 
 .animate-float {
-  animation: floatSlow 4s ease-in-out infinite;
+  animation: floatSlow 5s ease-in-out infinite;
+}
+
+.animate-drift {
+  animation: driftGentle 9s ease-in-out infinite;
+}
+
+.animate-twinkle {
+  animation: twinkleSoft 4.2s ease-in-out infinite;
 }
 
 .animate-soft-pulse {
-  animation: softPulse 3s ease-in-out infinite;
+  animation: softPulse 3.5s ease-in-out infinite;
+}
+
+.animate-fadeIn {
+  animation: fadeInSoft 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-float,
+  .animate-drift,
+  .animate-twinkle,
+  .animate-soft-pulse,
+  .animate-ping,
+  .animate-pulse,
+  .animate-bounce {
+    animation: none !important;
+  }
 }
