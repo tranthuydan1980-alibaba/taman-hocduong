@@ -21,6 +21,7 @@ import {
 import { AnonymousLetter, CategoryType } from '../types';
 import { CUTE_STUDENT_NAMES } from '../data/counselingData';
 import { soundEngine } from '../utils/audio';
+import realStudentFriendsImg from '../assets/images/real_student_friends_1792402161964.jpg';
 
 interface AnonymousMailboxProps {
   mode?: 'mailbox' | 'community';
@@ -216,7 +217,7 @@ export const AnonymousMailbox: React.FC<AnonymousMailboxProps> = ({ mode = 'mail
             {/* Realistic Student Community Banner with gradual fade */}
             <div className="mt-6 relative rounded-3xl overflow-hidden border border-sky-100 shadow-sm max-w-2xl mx-auto h-48 sm:h-56 group bg-sky-50 flex items-end p-5 sm:p-6">
               <img
-                src="/src/assets/images/real_student_friends_1792402161964.jpg"
+  src={realStudentFriendsImg}
                 alt="Các bạn học sinh cùng ngồi trò chuyện và đồng cảm dưới bóng cây trường học"
                 referrerPolicy="no-referrer"
                 className="absolute inset-0 w-full h-full object-cover object-[50%_35%] group-hover:scale-[1.02] transition-transform duration-700"
