@@ -124,7 +124,7 @@ async function generateGeminiContent(
     responseSchema?: any;
   }
 ) {
-  const modelsToTry = ['gemini-2.5-flash', 'gemini-2.-flash'];
+  const modelsToTry = ['gemini-3.5-flash-lite', 'gemini-3.5-flash'];
   let lastError: unknown;
 
   for (const model of modelsToTry) {
@@ -164,7 +164,7 @@ async function generateGeminiContent(
           continue;
         }
         // If thinkingConfig wasn't supported on fallback model, retry once without thinkingConfig
-        if (model !== 'gemini-2.5-flash' && config.thinkingConfig && status === 400) {
+        if (model !== 'gemini-3.5-flash-' && config.thinkingConfig && status === 400) {
           delete config.thinkingConfig;
           continue;
         }
