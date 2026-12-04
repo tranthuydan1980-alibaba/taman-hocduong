@@ -345,11 +345,10 @@ Hãy suy nghĩ thật kỹ, phân tích đúng trọng tâm câu chuyện riêng
         error: 'Khóa API Gemini không hợp lệ hoặc chưa đủ quyền. Vui lòng kiểm tra lại trong Settings > Secrets.'
       });
     }
-    return res.status(502).json({
+        return res.status(502).json({
       success: false,
-      error: 'Không thể kết nối tới chuyên gia AI ngay lúc này. Em hãy bấm gửi lại sau vài giây nhé!'
+      error: `Lỗi thật từ Google: ${error?.message || JSON.stringify(error)}`,
     });
-  }
 });
 
 // 2. Endpoint: 24/7 Chatbot "Tâm An"
