@@ -113,7 +113,7 @@ function isQuotaExhaustedError(err: any): boolean {
 }
 
 // Smart Gemini caller: uses primary model (gemini-2.5-flash), retries transient 5xx/network errors once,
-// and switches cleanly to gemini-2.5-flash-lite if free-tier daily quota (429) on the primary model is exhausted.
+// and switches cleanly to gemini-2.0-flash if free-tier daily quota (429) on the primary model is exhausted.
 async function generateGeminiContent(
   ai: GoogleGenAI,
   params: {
@@ -124,7 +124,7 @@ async function generateGeminiContent(
     responseSchema?: any;
   }
 ) {
-  const modelsToTry = ['gemini-2.5-flash', 'gemini-2.5-flash-lite'];
+  const modelsToTry = ['gemini-2.5-flash', 'gemini-2.-flash'];
   let lastError: unknown;
 
   for (const model of modelsToTry) {
@@ -132,9 +132,9 @@ async function generateGeminiContent(
     if (params.systemInstruction) config.systemInstruction = params.systemInstruction;
     if (params.responseMimeType) config.responseMimeType = params.responseMimeType;
     if (params.responseSchema) config.responseSchema = params.responseSchema;
-    if (params.thinkingLevel) {
-      config.thinkingConfig = { thinkingLevel: params.thinkingLevel };
-    }
+    //if (params.thinkingLevel) {
+      //config.thinkingConfig = { thinkingLevel: params.thinkingLevel };
+    //}
 
     for (let attempt = 0; attempt <= 1; attempt++) {
       try {
