@@ -339,12 +339,13 @@ Hãy suy nghĩ thật kỹ, phân tích đúng trọng tâm câu chuyện riêng
         error: 'Hạn mức miễn phí của Gemini API hôm nay đã hết tạm thời. Bạn có thể đợi vài phút hoặc chọn API key có bật thanh toán trong Settings > Secrets để tăng hạn mức nhé!'
       });
     }
-    if (status === 403 || status === 400) {
+        if (status === 403 || status === 400) {
       return res.status(status).json({
         success: false,
-        error: 'Khóa API Gemini không hợp lệ hoặc chưa đủ quyền. Vui lòng kiểm tra lại trong Settings > Secrets.'
+        error: `Lỗi cấu hình (400/403): ${error?.message || JSON.stringify(error)}`,
       });
     }
+
         return res.status(502).json({
       success: false,
       error: `Lỗi thật từ Google: ${error?.message || JSON.stringify(error)}`,
