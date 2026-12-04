@@ -349,7 +349,6 @@ Hãy suy nghĩ thật kỹ, phân tích đúng trọng tâm câu chuyện riêng
       success: false,
       error: `Lỗi thật từ Google: ${error?.message || JSON.stringify(error)}`,
     });
-});
 
 // 2. Endpoint: 24/7 Chatbot "Tâm An"
 app.post('/api/chat', async (req, res) => {
